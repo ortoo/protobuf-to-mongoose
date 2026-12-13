@@ -1,0 +1,8 @@
+syntax = "proto2";
+package rootfixtures;
+
+import "shared/types.proto";
+
+message Record {
+  optional shared.Nested nested = 1;
+}
