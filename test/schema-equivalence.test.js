@@ -112,3 +112,41 @@ test('oneof save hook selects the named member and validation rejects conflictin
   await assert.rejects(invalid.validate(), /Can only set one of the selection paths/);
   mongoose.deleteModel(modelName);
 });
+
+test.describe('proto3 optional fields', () => {
+  const proto3OptionalProto = path.join(__dirname, 'fixtures', 'proto3-optional.proto');
+  const proto3OptionalMessage = 'proto3optional.Record';
+  let oldSchema;
+  let newSchema;
+
+  test.before(() => {
+    oldSchema = legacyConverter(proto3OptionalProto, proto3OptionalMessage);
+    newSchema = currentConverter(proto3OptionalProto, proto3OptionalMessage);
+  });
+
+  test.it('produces the same schema tree as the protobufjs 5 converter', () => {
+    assert.deepStrictEqual(
+      describeSchemaValue(newSchema.obj),
+      describeSchemaValue(oldSchema.obj),
+    );
+  });
+
+  test.it('keeps optional fields as plain paths without synthetic oneof paths', () => {
+    assert.equal(newSchema.path('nickname').instance, 'String');
+    assert.equal(newSchema.path('visits').instance, 'Number');
+    assert.equal(newSchema.path('_nickname'), undefined);
+    assert.equal(newSchema.path('_visits'), undefined);
+  });
+
+  test.it('adds oneof hooks only for the real oneof', () => {
+    assert.equal(newSchema.path('choice').instance, 'String');
+    assert.equal(
+      newSchema.s.hooks._pres.get('save').length,
+      oldSchema.s.hooks._pres.get('save').length,
+    );
+    assert.equal(
+      newSchema.s.hooks._pres.get('validate').length,
+      oldSchema.s.hooks._pres.get('validate').length,
+    );
+  });
+});

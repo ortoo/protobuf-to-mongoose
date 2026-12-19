@@ -135,14 +135,19 @@ function schemaFromProtoSync(fname, messageName) {
         object[field.name] = value;
       }
 
-      for (const oneof of type.oneofsArray) {
-        object[oneof.name] = String;
-        const oneofPaths = oneof.oneof.map((fieldName) => `${prefix}${fieldName}`);
-        oneOfRefs.push(constructOneOfMiddleware(prefix, oneof.name, oneofPaths));
-        validators.push(
-          constructOneOfValidator(`${prefix}${oneof.name}`, oneofPaths),
-        );
-      }
+      // protobufjs 7 models each proto3 `optional` field as a synthetic single-member
+      // oneof named `_<field>`. protobufjs 5 had no such oneof, so skip it to keep the
+      // field a plain optional path with no extra `_<field>` path or oneof hooks.
+      type.oneofsArray
+        .filter((oneof) => !oneof.isProto3Optional)
+        .forEach((oneof) => {
+          object[oneof.name] = String;
+          const oneofPaths = oneof.oneof.map((fieldName) => `${prefix}${fieldName}`);
+          oneOfRefs.push(constructOneOfMiddleware(prefix, oneof.name, oneofPaths));
+          validators.push(
+            constructOneOfValidator(`${prefix}${oneof.name}`, oneofPaths),
+          );
+        });
 
       completedSchemas.set(type, object);
       return object;
