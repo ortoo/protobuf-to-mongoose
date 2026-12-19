@@ -1,0 +1,13 @@
+syntax = "proto3";
+package proto3optional;
+
+message Record {
+  optional string nickname = 1;
+  optional int32 visits = 2;
+  string plain = 3;
+
+  oneof choice {
+    string choice_text = 4;
+    string choice_code = 5;
+  }
+}
